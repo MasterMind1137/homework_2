@@ -1,0 +1,32 @@
+services:
+  backend:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DB_PATH: /app/data/weather.sqlite3
+      WEATHER_URL: ${WEATHER_URL:-https://api.open-meteo.com/v1/forecast}
+      WEATHER_USER_AGENT: ${WEATHER_USER_AGENT:-WeatherWindow/1.0}
+      WEATHER_TIMEOUT: ${WEATHER_TIMEOUT:-8}
+    volumes: ["weather:/app/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build: .
+    command: ["streamlit", "run", "frontend/app.py", "--server.address=0.0.0.0", "--browser.gatherUsageStats=false"]
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      API_URL: http://backend:8000
+      API_TIMEOUT: ${API_TIMEOUT:-20}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  weather: {}
