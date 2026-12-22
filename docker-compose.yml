@@ -20,6 +20,11 @@ services:
     environment:
       API_URL: http://backend:8000
       API_TIMEOUT: ${API_TIMEOUT:-20}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
     depends_on:
       backend:
         condition: service_healthy
